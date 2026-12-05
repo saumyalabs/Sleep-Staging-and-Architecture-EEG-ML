@@ -1,0 +1,32 @@
+Project 1 — Sleep Staging and Sleep Architecture from EEG — Arrowed Pipeline
+
+Download Sleep-EDF SC + ST from PhysioNet
+  → Mount Drive in Google Colab
+  → Read PSG (.edf) with mne.io.read_raw_edf
+  → Read Hypnogram (.edf) with mne.read_annotations
+  → Crop raw to hypnogram period (onset[0] to onset[-1]+duration[-1])
+  → Pick channel EEG Fpz-Cz
+  → Filter 0.5–30 Hz (firwin)
+  → Resample to 50 Hz
+  → Make fixed-length epochs (30 sec)
+  → Label each epoch by MIDPOINT TIME (mid = t + 15 sec, find annotation covering mid)
+  → Map labels: W=0, N1=1, N2=2, N3=3, N4=3, REM=4, Movement=-1
+  → Drop Movement / Unknown (-1)
+  → Crop to sleep period (first non-Wake to last non-Wake)
+  → Verify labels: N3 Delta power > Wake Delta power, N3 amplitude > Wake amplitude
+  → Extract 15 base features per epoch (Delta, Theta, Alpha, Sigma, Beta, Entropy, ZCR, Activity, Mobility, Complexity, D/T, T/A, D/B, D-T, Wake/Sleep)
+  → Per-subject percentile normalisation (per night)
+  → Assemble context: Prev + Current + Next = 45 features
+  → Split by GroupKFold (by subject, unseen nights)
+  → Train Random Forest (200 trees, max_depth=8)
+  → Evaluate Binary Wake vs N3 → 94.9% ± 7.9% on ST
+  → Evaluate 5-class (W, N1, N2, N3, REM) → 73.6% ± 6.3% on ST
+  → Save Out-of-Fold predictions → y_pred_ST_only_OOF.npy
+  → Cross-dataset test: Train on SC, test on ST without retraining → 9.8% Binary (Domain Shift)
+  → Compute Architecture per subject (TIB, TST, Efficiency, SOL, WASO, N1%, N2%, N3%, REM%)
+  → Save architecture_ST_OOF.csv
+  → Compute MAE: Efficiency 2.78%, REM 2.08%, N1 3.90%, N3 14.02%, N2 17.60%
+  → Plot N3 / REM / Efficiency — Expert vs Predicted
+  → Apply Health Flags (Low N3, Low REM, Low Efficiency, High WASO) — Screening only, not diagnosis
+  → Write README with honest results + domain shift + N2/N3 limitation
+  → Upload to GitHub (code + docs + small CSV + plots only, no .edf / .npy / .pkl)
